@@ -14,7 +14,7 @@ router = APIRouter()
 
 
 @router.get("/traces/{trace_id}")
-async def read_trace(trace_id: str, db: Session = Depends(get_db)):
+async def read_trace(trace_id: str, db: Session = Depends(get_db), api_key: str = Depends(verify_api_key),):
     trace = get_trace(db, trace_id)
 
     if trace is None:

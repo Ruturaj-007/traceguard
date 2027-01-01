@@ -7,14 +7,18 @@ from app.llm.groq_client import MODEL_NAME
 from app.database.database import get_db
 from app.security.auth import verify_api_key
 from app.pipeline import run_chat_pipeline
+from app.security.pii import mask_pii
+from app.config import settings
 
 router = APIRouter()
 
 
 def get_client_id(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    hops = settings.trusted_proxy_hops
+    forwarded = request.headers.get("x-forwarded-for", "")
+    ips = [ip.strip() for ip in forwarded.split(",") if ip.strip()]
+    if hops > 0 and len(ips) >= hops:
+        return ips[-hops]
     return request.client.host
 
 
@@ -28,7 +32,7 @@ async def chat_completions(
     trace_id = str(uuid.uuid4())
     client_id = get_client_id(request)
 
-    start_trace(db, trace_id, MODEL_NAME, payload.message)
+    start_trace(db, trace_id, MODEL_NAME, mask_pii(payload.message))
     log_event(db, trace_id, "REQUEST_STARTED")
 
     result = run_chat_pipeline(db, trace_id, payload.message, client_id)

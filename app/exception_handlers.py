@@ -30,7 +30,7 @@ async def llm_provider_error_handler(req: Request, exc: LLMProviderError):
         status_code=502,
         content={
             "error": "llm_provider_error",
-            "message": f"LLM provider failed: {exc.reason}",
+            "message": f"LLM provider failed: Please try again",
             "trace_id": exc.trace_id,
         },
     )

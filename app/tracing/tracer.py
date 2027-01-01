@@ -2,7 +2,19 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from app.models import Trace, TraceEvent
 
+def _elapsed_ms(trace: Trace) -> float:
+    started = trace.started_at
+    if started.tzinfo is None:  # SQLite drops the timezone
+        started = started.replace(tzinfo=timezone.utc)
+    return round((trace.completed_at - started).total_seconds() * 1000, 2)
 
+def fail_trace(db: Session, trace_id: str, status: str) -> None:
+    trace = db.query(Trace).filter(Trace.trace_id == trace_id).first()
+    trace.status = status
+    trace.completed_at = datetime.now(timezone.utc)
+    trace.latency_ms = _elapsed_ms(trace)
+    db.commit()
+    
 def start_trace(db: Session, trace_id: str, model: str, prompt: str) -> None:
     trace = Trace(
         trace_id=trace_id,
@@ -42,8 +54,7 @@ def complete_trace(
     trace.completion_tokens = completion_tokens
     trace.total_tokens = total_tokens
 
-    delta = trace.completed_at - trace.started_at
-    trace.latency_ms = round(delta.total_seconds() * 1000, 2)
+    trace.latency_ms = _elapsed_ms(trace)
 
     db.commit()
 

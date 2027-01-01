@@ -527,7 +527,11 @@ const API_BASE = "https://traceguard-api-n6pz.onrender.com";
   async function fetchTrace(traceId) {
     traceOutput.innerHTML = `<div class="result-empty">Loading...</div>`;
     try {
-      const res = await fetch(`${API_BASE}/traces/${traceId}`);
+      const res = await fetch(`${API_BASE}/traces/${traceId}`, {
+        headers: {
+          "X-API-Key": document.getElementById("apiKeyInput").value
+        }
+      });
       const data = await res.json();
       if (!res.ok) {
         traceOutput.innerHTML = `<div class="result-empty">${data.message || "Trace not found"}</div>`;
